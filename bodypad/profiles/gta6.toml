@@ -1,0 +1,20 @@
+name = "gta6-ps5"
+note = """GTA 6 has no public control scheme we can read from here. This uses the
+GTA V on-foot PlayStation layout as the assumed default. Verify against the
+game's controller settings and edit [bindings]."""
+
+[tuning]
+move_mode = "walk"
+look_source = "head"
+
+# intent -> pad target
+[bindings]
+move = "left_stick"
+look = "right_stick"
+aim = "l2"
+fire = "r2"
+melee = "circle"
+jump = "square"
+sprint = "cross"          # GTA V: tap/mash Cross to sprint; held here for simplicity
+crouch = "l3"             # stealth toggle
+enter_vehicle = "triangle"
