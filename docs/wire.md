@@ -7,7 +7,7 @@ state, so a lost packet costs one frame. Receivers must idle the pad if no packe
 |---|---|---|
 | 0 | `char[4]` | magic `BPD1` |
 | 4 | `u32` | `seq`, wraps |
-| 8 | `u64` | `t_capture_ns`, sender's monotonic clock; only comparable on the same host |
+| 8 | `u64` | `t_capture_ns`, sender's monotonic clock (Linux CLOCK_MONOTONIC, macOS CLOCK_MONOTONIC_RAW); only comparable on the same host |
 | 16 | `u32` | `buttons`, bits below |
 | 20 | `i16` | `left_x`, +right |
 | 22 | `i16` | `left_y`, +down (pushing forward is negative) |

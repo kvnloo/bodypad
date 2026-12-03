@@ -10,7 +10,7 @@ import socket
 import time
 from collections.abc import Callable
 
-from .gamepad import ANALOG_TRIGGERS, BUTTON_BITS, WIRE_SIZE, PadState, pack, unpack
+from .gamepad import ANALOG_TRIGGERS, BUTTON_BITS, WIRE_SIZE, PadState, clock_ns, pack, unpack
 
 
 class UdpSink:
@@ -55,7 +55,7 @@ class Tester:
             data, _ = self._sock.recvfrom(2 * WIRE_SIZE)
         except (BlockingIOError, TimeoutError, socket.timeout):
             return False
-        now = time.perf_counter_ns()
+        now = clock_ns()
         try:
             state, seq, t_ns = unpack(data)
         except ValueError:

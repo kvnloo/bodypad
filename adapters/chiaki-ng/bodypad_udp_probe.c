@@ -20,7 +20,11 @@
 static uint64_t now_ns(void)
 {
 	struct timespec ts;
+#ifdef __APPLE__
+	clock_gettime(CLOCK_MONOTONIC_RAW, &ts); // matches Node's process.hrtime and bodypad's clock_ns() on macOS
+#else
 	clock_gettime(CLOCK_MONOTONIC, &ts);
+#endif
 	return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
 

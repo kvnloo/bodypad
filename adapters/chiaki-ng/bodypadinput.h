@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only WITH OpenSSL-exception (matches chiaki-ng)
+// SPDX-License-Identifier: LicenseRef-AGPL-3.0-only-OpenSSL (same as chiaki-ng; see adapters/chiaki-ng/LICENSES)
 #ifndef CHIAKI_BODYPADINPUT_H
 #define CHIAKI_BODYPADINPUT_H
 

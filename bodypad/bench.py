@@ -3,7 +3,7 @@
 A receiver is either the in-process Python Tester or a subprocess probe (the C parser that the
 chiaki-ng adapter compiles in, the Node parser the Greenlight adapter ships). Probes print one line
 per packet: `seq buttons lx ly rx ry l2 r2 latency_ns`, latency measured against the packet's
-t_capture_ns on the shared CLOCK_MONOTONIC (same host only).
+t_capture_ns on the shared wire clock (CLOCK_MONOTONIC; CLOCK_MONOTONIC_RAW on macOS; same host only).
 
 Same clip, same profile, every receiver: the states that arrive must equal the states sent.
 """
@@ -39,6 +39,8 @@ class Result:
 
     def summary(self) -> dict:
         def pq(xs):
+            if not xs:
+                return None
             return {"p50": round(float(np.percentile(xs, 50)), 3), "p95": round(float(np.percentile(xs, 95)), 3)}
         return {"receiver": self.receiver, "frames": len(self.sent), "received": len(self.received),
                 "identical": self.identical, "pipeline_ms": pq(self.pipeline_ms),
@@ -64,6 +66,25 @@ def node_probe_cmd() -> list[str]:
     if node is None:
         raise RuntimeError("no node")
     return [node, str(ADAPTERS / "greenlight" / "probe.js")]
+
+
+def qt_probe_cmd(build_dir: Path, chiaki_src: Path) -> list[str]:
+    """Build the real BodypadInput (Qt) out of a patched chiaki-ng tree; returns its command line.
+
+    This probe reports states only (BodypadInput does not expose seq/t_capture), so no receiver latency.
+    """
+    cmake = shutil.which("cmake")
+    if cmake is None:
+        raise RuntimeError("no cmake")
+    prefix = subprocess.run(["brew", "--prefix", "qt"], capture_output=True, text=True).stdout.strip() if shutil.which("brew") else ""
+    cfg = [cmake, "-S", str(ADAPTERS / "chiaki-ng" / "test"), "-B", str(build_dir), f"-DCHIAKI_SRC={chiaki_src}"]
+    if prefix:
+        cfg.append(f"-DCMAKE_PREFIX_PATH={prefix}")
+    for cmd in (cfg, [cmake, "--build", str(build_dir)]):
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError(f"qt probe build failed: {r.stderr[-300:]}{r.stdout[-300:]}")
+    return [str(build_dir / "bodypad_input_probe")]
 
 
 def _free_port() -> int:
@@ -114,7 +135,11 @@ def run_probe(name: str, cmd: list[str], frames: list[Frame], profile: Profile, 
             proc.kill()
     got, lat = [], []
     for line in out.splitlines():
-        seq, buttons, lx, ly, rx, ry, l2, r2, ns = line.split()
-        got.append(PadState(int(buttons), int(lx), int(ly), int(rx), int(ry), int(l2), int(r2)))
-        lat.append(int(ns) * 1e-6)
+        f = line.split()
+        if f == ["idle"]:      # the receiver idled the pad after the last packet (not a packet)
+            continue
+        if len(f) == 9:
+            f, ns = f[1:8], int(f[8])
+            lat.append(ns * 1e-6)
+        got.append(PadState(*map(int, f)))
     return Result(name, sent, got, lat, total)

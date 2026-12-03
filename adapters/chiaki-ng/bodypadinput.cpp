@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only WITH OpenSSL-exception (matches chiaki-ng)
+// SPDX-License-Identifier: LicenseRef-AGPL-3.0-only-OpenSSL (same as chiaki-ng; see adapters/chiaki-ng/LICENSES)
 #include <bodypadinput.h>
 #include "bodypad_wire.h"
 

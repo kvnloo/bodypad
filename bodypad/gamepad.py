@@ -7,6 +7,8 @@ from these bits. Wire format v1 is specified in docs/wire.md.
 from __future__ import annotations
 
 import struct
+import sys
+import time
 from dataclasses import dataclass
 
 from .profile import Profile
@@ -24,6 +26,16 @@ MAGIC = b"BPD1"
 _WIRE = struct.Struct("<4sIQIhhhhBB2x")  # 32 bytes
 WIRE_SIZE = _WIRE.size
 assert WIRE_SIZE == 32
+
+
+# t_capture_ns clock: CLOCK_MONOTONIC on Linux, CLOCK_MONOTONIC_RAW on macOS. The other probes read the same
+# clock (C: clock_gettime, Node: process.hrtime, which is that clock on both). perf_counter_ns is a different
+# clock on macOS (mach uptime), so it must not stamp or read packets.
+_WIRE_CLOCK = time.CLOCK_MONOTONIC_RAW if sys.platform == "darwin" else time.CLOCK_MONOTONIC
+
+
+def clock_ns() -> int:
+    return time.clock_gettime_ns(_WIRE_CLOCK)
 
 
 @dataclass(frozen=True)

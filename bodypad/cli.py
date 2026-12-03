@@ -121,7 +121,9 @@ def cmd_adapters(a: argparse.Namespace) -> int:
     """Same recorded clip through every adapter's receiver; prints one summary per receiver."""
     import tempfile
 
-    from .bench import c_probe_cmd, node_probe_cmd, run_probe, run_python
+    import os
+
+    from .bench import c_probe_cmd, node_probe_cmd, qt_probe_cmd, run_probe, run_python
 
     profile, frames = load_profile(a.profile), load_landmarks(a.landmarks)
     results = [run_python(frames, profile)]
@@ -131,6 +133,13 @@ def cmd_adapters(a: argparse.Namespace) -> int:
                 results.append(run_probe(name, cmd(), frames, profile))
             except RuntimeError as e:
                 print(f"skip {name}: {e}", file=sys.stderr)
+        # the real Qt adapter, built from a patched chiaki-ng tree (BODYPAD_CHIAKI_SRC); paced so Qt does not coalesce
+        if os.environ.get("BODYPAD_CHIAKI_SRC"):
+            try:
+                cmd = qt_probe_cmd(Path(d) / "qt", Path(os.environ["BODYPAD_CHIAKI_SRC"]))
+                results.append(run_probe("chiaki-ng-qt", cmd, frames, profile, pace_s=0.004))
+            except RuntimeError as e:
+                print(f"skip chiaki-ng-qt: {e}", file=sys.stderr)
     out = [r.summary() for r in results]
     print(json.dumps(out, indent=2))
     return 0 if all(r.identical for r in results) else 1
